@@ -24,6 +24,13 @@ Pico SDK 2.2.0 and the ARM GNU toolchain:
 The result is `build/rp2350_pd.uf2`; flash it with `picotool load -v -x build/rp2350_pd.uf2` while the
 board is in BOOTSEL mode.
 
+## Host runner
+
+`tools/run448_linux_boot.py` (with the three modules it imports) is the host side of the automated
+boot: it flashes this firmware, runs AutoDFU, flashes the exploit firmware and sends the boot images.
+It is called by `scripts/boot/autodfu/runboot.sh` of `a12z-linux`. It needs Python 3.11 with `pyusb`
+and `pyserial`, and it expects `irecovery` and `picotool` under `/opt/homebrew/bin`.
+
 ## Licence and origin
 
 `src/usbliter8/` is code from the usbliter8 project, which has no licence file, and
