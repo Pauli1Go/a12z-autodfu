@@ -8,7 +8,7 @@ Runs on the Mac mini, where wrapper board and iPad are attached.
      to passthrough when the iPad is already in pwned DFU)
   3. host sees 05ac:1227 PWND through the passthrough (or the 2e8a:4747
      status device on exploit failure -> read its ring log, stop)
-  4. DFU_DNLOAD the patched iBSS (192-byte chunks at full speed), request 8,
+  4. DFU_DNLOAD the patched iBSS (2048-byte chunks; RUN448_CHUNK_FS=192 for the old size), request 8,
      then 6 to wake the DFU main task -> iBSS in recovery (05ac:1281)
   5. irecovery: devicetree (rdtr), firmware (empty trustcache), bootx (m1n1 +
      Linux + initramfs as rkrn)
@@ -36,7 +36,9 @@ from t8027_timing_sweep import command, open_live_port
 
 IRECOVERY = "/opt/homebrew/bin/irecovery"
 APPLE = 0x05AC
-CHUNK_FS = 192
+# 2048 bytes (the DFU descriptor's size) works through the passthrough on T8027
+# and takes the iBSS in about 14 s; RUN448_CHUNK_FS=192 restores the old size.
+CHUNK_FS = int(os.environ.get("RUN448_CHUNK_FS", "2048"))
 CHUNK_HS = 0x800
 
 
