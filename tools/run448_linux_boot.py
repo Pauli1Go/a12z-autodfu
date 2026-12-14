@@ -19,6 +19,7 @@ Runs on the Mac mini, where wrapper board and iPad are attached.
 """
 
 import argparse
+import os
 import hashlib
 import json
 import subprocess
@@ -57,7 +58,8 @@ class Rec:
         e = {"t": now(), "dt": round(time.monotonic() - self.t0, 3),
              "step": step, **kw}
         self.data["events"].append(e)
-        short = {k: (v if not isinstance(v, str) or len(v) < 300 else v[:300] + "...")
+        lim = int(os.environ.get("RUN448_LOGLEN", "300"))
+        short = {k: (v if not isinstance(v, str) or len(v) < lim else v[:lim] + "...")
                  for k, v in kw.items()}
         print(f"[{e['dt']:8.1f}] {step} {short}", flush=True)
 
