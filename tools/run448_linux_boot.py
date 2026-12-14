@@ -222,6 +222,10 @@ def main() -> None:
                     help="NVRAM variable read in recovery (e.g. a12z-rd)")
     ap.add_argument("--bootx-at", default=None,
                     help="local HH:MM:SS: hold bootx until this wall-clock time")
+    ap.add_argument("--hold-before-krnl", action="store_true",
+                    help="with --bootx-at: hold before the kernelcache upload, not after it "
+                         "(the caller sends firmware, then the kernelcache, then bootx; a "
+                         "firmware upload would overwrite an already sent kernelcache)")
     ap.add_argument("--stop-after", choices=["pwned", "recovery", "bootx"],
                     default="bootx")
     args = ap.parse_args()
@@ -306,12 +310,20 @@ def main() -> None:
             steps.append((files["rdsk"], "ramdisk"))
         steps.append((files["krnl"], "bootx"))
         for f, cmd in steps:
+            if cmd == "bootx" and args.bootx_at and args.hold_before_krnl:
+                hh, mm, ss = (int(x) for x in args.bootx_at.split(":"))
+                tgt = datetime.now().replace(hour=hh, minute=mm, second=ss, microsecond=0)
+                wait = (tgt - datetime.now()).total_seconds()
+                rec.ev("bootx_hold", until=args.bootx_at, seconds=round(wait, 1),
+                       krnl_sent=False)
+                if wait > 0:
+                    time.sleep(wait)
             r = irec("-f", str(f), timeout=1800 if cmd == "ramdisk" else 600)
             rec.ev("send", file=f.name, **r)
             if r["rc"] != 0:
                 status = f"UPLOAD-FAILED-{f.name}"
                 return
-            if cmd == "bootx" and args.bootx_at:
+            if cmd == "bootx" and args.bootx_at and not args.hold_before_krnl:
                 hh, mm, ss = (int(x) for x in args.bootx_at.split(":"))
                 tgt = datetime.now().replace(hour=hh, minute=mm, second=ss, microsecond=0)
                 wait = (tgt - datetime.now()).total_seconds()
